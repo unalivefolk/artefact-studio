@@ -459,11 +459,11 @@
               onchange="handleStyleChange()"
               class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
-              <option value="Ilustrasi SVG Flat Modern dengan gradasi lembut dan pencahayaan hangat">Ilustrasi SVG Flat Modern</option>
-              <option value="Kartun Lembut / Storybook dengan nuansa dongeng hangat dan karakter ekspresif">Kartun Lembut / Storybook</option>
-              <option value="Sinematik Gelap / Neon dengan kontras dramatis dan partikel cahaya">Sinematik Gelap / Neon</option>
-              <option value="Minimalis Tipografi & Motion Graphic geometris yang bersih dan elegan">Minimalis Tipografi & Motion</option>
-              <option value="Nuansa Cat Air / Pastel Hangat yang menenangkan dan puitis">Cat Air / Pastel Hangat</option>
+              <option value="Ilustrasi SVG Flat Modern dengan gradasi lembut, bayangan berlapis, dan pencahayaan hangat">Ilustrasi SVG Flat Modern</option>
+              <option value="Kartun Lembut / Storybook dengan nuansa dongeng hangat, tekstur halus, dan karakter ekspresif">Kartun Lembut / Storybook</option>
+              <option value="Sinematik Gelap / Neon dengan kontras dramatis, efek cahaya berpendar (glow), dan partikel atmosfer">Sinematik Gelap / Neon</option>
+              <option value="Minimalis Tipografi & Motion Graphic geometris yang bersih, ritmis, dan elegan">Minimalis Tipografi & Motion</option>
+              <option value="Nuansa Cat Air / Pastel Hangat yang menenangkan, organik, dan puitis">Cat Air / Pastel Hangat</option>
               <option value="custom">Kustom (Tulis gaya sendiri...)</option>
             </select>
             <input
@@ -484,32 +484,54 @@
               </label>
               <select
                 id="pg-duration"
-                onchange="updateGeneratedPrompt()"
+                onchange="handleDurationChange()"
                 class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
+                <option value="auto">Fleksibel (Sesuai Adegan)</option>
                 <option value="15–30 detik">15–30 detik</option>
                 <option value="30–45 detik" selected>30–45 detik</option>
                 <option value="45–60 detik">45–60 detik</option>
                 <option value="60–90 detik">60–90 detik</option>
+                <option value="90–120 detik (1.5–2 menit)">90–120 detik (2 menit)</option>
+                <option value="custom">Kustom Durasi...</option>
               </select>
+              <input
+                id="pg-duration-custom"
+                type="text"
+                oninput="updateGeneratedPrompt()"
+                placeholder="Contoh: 2–3 menit"
+                class="hidden w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
             </div>
 
-            <!-- Jumlah Adegan -->
+            <!-- Jumlah Adegan (Supports Unlimited & Custom) -->
             <div class="space-y-1.5">
               <label for="pg-scenes" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 Jumlah Adegan
               </label>
               <select
                 id="pg-scenes"
-                onchange="updateGeneratedPrompt()"
+                onchange="handleScenesChange()"
                 class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
+                <option value="unlimited">Unlimited / Bebas Sesuai Alur</option>
                 <option value="3 adegan">3 adegan</option>
                 <option value="4 adegan" selected>4 adegan</option>
                 <option value="5 adegan">5 adegan</option>
                 <option value="6 adegan">6 adegan</option>
-                <option value="7 adegan">7 adegan</option>
+                <option value="8 adegan">8 adegan</option>
+                <option value="10 adegan">10 adegan</option>
+                <option value="12 adegan">12 adegan</option>
+                <option value="15 adegan">15 adegan</option>
+                <option value="custom">Kustom (Input Angka / Deskripsi)...</option>
               </select>
+              <input
+                id="pg-scenes-custom"
+                type="text"
+                oninput="updateGeneratedPrompt()"
+                placeholder="Contoh: 20 adegan / tanpa batas"
+                class="hidden w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
             </div>
 
             <!-- Bahasa -->
@@ -522,9 +544,10 @@
                 onchange="updateGeneratedPrompt()"
                 class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
-                <option value="Bahasa Indonesia (singkat, mengalir, mudah dibaca)" selected>Bahasa Indonesia</option>
-                <option value="Bahasa Inggris (concise, engaging, easy to read)">Bahasa Inggris</option>
-                <option value="Bilingual Indonesia & Inggris (teks utama Bahasa Indonesia dengan subtitel kecil Bahasa Inggris)">Bilingual (ID + EN)</option>
+                <option value="Bahasa Indonesia (singkat, mengalir, puitis, dan mudah dibaca)" selected>Bahasa Indonesia</option>
+                <option value="Bahasa Inggris (concise, engaging, natural, and easy to read)">Bahasa Inggris</option>
+                <option value="Bilingual Indonesia & Inggris (teks utama Bahasa Indonesia yang jelas dengan subtitel kecil Bahasa Inggris di bawahnya)">Bilingual (ID + EN)</option>
+                <option value="Tanpa Teks / Visual Storytelling Murni (hanya judul pembuka singkat, sisanya bercerita lewat ekspresi dan visual)">Visual Murni (Tanpa Narasi)</option>
               </select>
             </div>
           </div>
@@ -608,7 +631,7 @@
             <textarea
               id="prompt-output"
               readonly
-              rows="19"
+              rows="20"
               class="w-full p-4 rounded-xl bg-slate-950 text-slate-100 font-mono text-xs leading-relaxed border border-slate-800 focus:outline-none resize-y"
             ></textarea>
           </div>
@@ -923,7 +946,6 @@
 
     function renderIframeFromContent() {
       const iframe = document.getElementById('artifact-frame');
-      // Force a clean reload from frame 0 by resetting srcdoc
       iframe.srcdoc = '';
       requestAnimationFrame(() => {
         iframe.srcdoc = currentHtmlContent;
@@ -1039,11 +1061,9 @@
       let finalW, finalH;
 
       if (stageRatio > targetRatio) {
-        // Stage is wider than target -> constrain by height
         finalH = stageH;
         finalW = finalH * targetRatio;
       } else {
-        // Stage is taller than target -> constrain by width
         finalW = stageW;
         finalH = finalW / targetRatio;
       }
@@ -1200,7 +1220,6 @@
           }
         };
 
-        // Handle user clicking browser's built-in "Stop sharing" bar
         activeStream.getVideoTracks()[0].onended = () => {
           if (mediaRecorder && mediaRecorder.state === 'recording') {
             mediaRecorder.stop();
@@ -1268,6 +1287,30 @@
       updateGeneratedPrompt();
     }
 
+    function handleDurationChange() {
+      const durSelect = document.getElementById('pg-duration');
+      const customInput = document.getElementById('pg-duration-custom');
+      if (durSelect.value === 'custom') {
+        customInput.classList.remove('hidden');
+        customInput.focus();
+      } else {
+        customInput.classList.add('hidden');
+      }
+      updateGeneratedPrompt();
+    }
+
+    function handleScenesChange() {
+      const scenesSelect = document.getElementById('pg-scenes');
+      const customInput = document.getElementById('pg-scenes-custom');
+      if (scenesSelect.value === 'custom') {
+        customInput.classList.remove('hidden');
+        customInput.focus();
+      } else {
+        customInput.classList.add('hidden');
+      }
+      updateGeneratedPrompt();
+    }
+
     function fillRandomIdea() {
       const random = RANDOM_IDEAS[Math.floor(Math.random() * RANDOM_IDEAS.length)];
       document.getElementById('pg-title').value = random;
@@ -1280,7 +1323,11 @@
       document.getElementById('pg-style-custom').classList.add('hidden');
       document.getElementById('pg-style-custom').value = '';
       document.getElementById('pg-duration').value = '30–45 detik';
+      document.getElementById('pg-duration-custom').classList.add('hidden');
+      document.getElementById('pg-duration-custom').value = '';
       document.getElementById('pg-scenes').value = '4 adegan';
+      document.getElementById('pg-scenes-custom').classList.add('hidden');
+      document.getElementById('pg-scenes-custom').value = '';
       document.getElementById('pg-lang').selectedIndex = 0;
       document.getElementById('opt-autohide').checked = true;
       document.getElementById('opt-safezone').checked = true;
@@ -1295,14 +1342,33 @@
       const titleInput = document.getElementById('pg-title').value.trim();
       const themeText = titleInput || '[Tulis tema cerita, misalnya: Kisah ketenangan di balik hujan sore]';
 
+      // Gaya Visual
       const styleVal = document.getElementById('pg-style').value;
       const customStyle = document.getElementById('pg-style-custom').value.trim();
       const visualStyle = styleVal === 'custom'
         ? (customStyle || '[Tulis gaya ilustrasi yang diinginkan]')
         : styleVal;
 
-      const duration = document.getElementById('pg-duration').value;
-      const scenes = document.getElementById('pg-scenes').value;
+      // Target Durasi
+      const durVal = document.getElementById('pg-duration').value;
+      const customDur = document.getElementById('pg-duration-custom').value.trim();
+      let durationText = durVal;
+      if (durVal === 'auto') {
+        durationText = 'Fleksibel (menyesuaikan ritme alami tiap adegan agar nyaman dibaca dan dinikmati)';
+      } else if (durVal === 'custom') {
+        durationText = customDur || '[Tulis target durasi yang diinginkan]';
+      }
+
+      // Jumlah Adegan (Unlimited / Preset / Custom)
+      const scenesVal = document.getElementById('pg-scenes').value;
+      const customScenes = document.getElementById('pg-scenes-custom').value.trim();
+      let scenesText = scenesVal;
+      if (scenesVal === 'unlimited') {
+        scenesText = 'Unlimited / Bebas sesuai kebutuhan alur cerita (pecah menjadi adegan-adegan yang kaya dari pembuka, konflik/perjalanan, klimaks, hingga resolusi tanpa dibatasi jumlah tertentu)';
+      } else if (scenesVal === 'custom') {
+        scenesText = customScenes || '[Tulis jumlah atau struktur adegan yang diinginkan]';
+      }
+
       const lang = document.getElementById('pg-lang').value;
       const notes = document.getElementById('pg-notes').value.trim();
 
@@ -1312,53 +1378,59 @@
       const optAudio = document.getElementById('opt-audio').checked;
 
       const ratioSpecs = {
-        '9:16': 'Kanvas Vertikal 9:16 Presisi (basis resolusi 1080x1920 atau 360x640) di tengah layar dengan latar luar hitam pekat (#000000), otomatis menyesuaikan skala (responsive scale) tanpa scroll atau bagian terpotong.',
-        '16:9': 'Kanvas Horizontal 16:9 Presisi (basis resolusi 1920x1080 atau 640x360) di tengah layar dengan latar luar hitam pekat (#000000), otomatis menyesuaikan skala (responsive scale) tanpa scroll.',
-        '1:1': 'Kanvas Persegi 1:1 Presisi (basis resolusi 1080x1080 atau 540x540) di tengah layar dengan latar luar hitam pekat (#000000), otomatis menyesuaikan skala (responsive scale) tanpa scroll.'
+        '9:16': 'Kanvas Vertikal **9:16** presisi (rasio 1080×1920) di tengah viewport dengan latar luar hitam pekat (`#000000`). Gunakan skala responsif berbasis viewport (`aspect-ratio: 9/16`, `max-height: 100vh`, `max-width: 100vw`) agar seluruh elemen pas di layar tanpa scrollbar atau bagian terpotong.',
+        '16:9': 'Kanvas Horizontal **16:9** presisi (rasio 1920×1080) di tengah viewport dengan latar luar hitam pekat (`#000000`). Gunakan skala responsif berbasis viewport (`aspect-ratio: 16/9`, `max-height: 100vh`, `max-width: 100vw`) agar seluruh elemen pas di layar tanpa scrollbar.',
+        '1:1': 'Kanvas Persegi **1:1** presisi (rasio 1080×1080) di tengah viewport dengan latar luar hitam pekat (`#000000`). Gunakan skala responsif berbasis viewport (`aspect-ratio: 1/1`, `max-height: 100vh`, `max-width: 100vw`) agar seluruh elemen pas di layar tanpa scrollbar.'
       };
 
       const techBullets = [];
-      techBullets.push(`1. **Rasio & Frame Bersih:** ${ratioSpecs[pgSelectedRatio]}`);
+      techBullets.push(`1. **Komposisi & Rasio Kanvas (${pgSelectedRatio}):** ${ratioSpecs[pgSelectedRatio]}`);
 
       if (optSafeZone) {
-        techBullets.push(`2. **Zona Aman (Safe Zone):** Tempatkan teks narasi dan karakter utama di area aman tengah layar—hindari tepi terlalu bawah, terlalu atas, atau pojok kanan agar tidak tertutup tombol platform video.`);
+        techBullets.push(`2. **Zona Aman (Safe Zone):** Jaga jarak aman minimal 12% dari tepi atas/bawah dan 10% dari tepi kiri/kanan untuk seluruh teks narasi maupun subjek utama agar tidak tertutup elemen antarmuka platform video.`);
       }
 
       if (optAutoHide || optEndPause) {
         const subItems = [];
         if (optAutoHide) {
-          subItems.push(`- Sediakan layar pembuka dengan tombol **Mulai Cerita** agar animasi tidak langsung berlalu sebelum perekaman dimulai, lalu sembunyikan seluruh tombol kontrol secara otomatis saat cerita berjalan.`);
+          subItems.push(`- Tampilkan layar pembuka bersih berisi judul singkat dan tombol **Mulai Cerita** agar animasi tidak berjalan sebelum perekam layar siap. Begitu diklik, sembunyikan seluruh tombol dan indikator kontrol secara otomatis.`);
         }
         if (optEndPause) {
-          subItems.push(`- Berikan jeda diam selama 2 detik di akhir adegan penutup sebelum menampilkan tombol **Ulangi (Replay)** yang kecil dan rapi.`);
+          subItems.push(`- Tahan frame penutup secara tenang selama **2 detik** setelah adegan terakhir selesai sebelum memunculkan tombol **Putar Ulang (Replay)** yang minimalis.`);
         }
-        techBullets.push(`${techBullets.length + 1}. **Alur Pemutaran Siap Rekam:**\n${subItems.join('\n')}`);
+        techBullets.push(`${techBullets.length + 1}. **Kontrol Pemutaran Siap Rekam:**\n${subItems.join('\n')}`);
       }
 
-      techBullets.push(`${techBullets.length + 1}. **Kualitas Animasi & Tipografi:** Gunakan animasi SVG/CSS/Canvas yang mulus (60fps), ukuran font besar dengan kontras tinggi terhadap latar belakang, serta durasi baca yang nyaman di setiap adegan.`);
+      techBullets.push(`${techBullets.length + 1}. **Kualitas Visual, Transisi & Tipografi:**
+   - Gunakan ilustrasi **SVG vektor berlapis** yang detail (latar belakang, elemen tengah/karakter, dan latar depan dengan efek kedalaman/paralaks halus) disertai animasi CSS/JS 60fps yang organik (*easing* lembut, gerakan bernapas/mengambang, partikel cahaya/hujan).
+   - Pastikan transisi antaradegan mengalir mulus (*crossfade*, *camera pan/zoom*, atau morfologi elemen) tanpa kedipan kasar.
+   - Gunakan tipografi modern yang tegas, ukuran font proporsional terhadap kanvas, latar belakang teks (*backdrop/gradient scrim*) yang menjaga kontras tinggi, serta durasi tampil tiap kalimat yang cukup untuk dibaca santai.`);
 
       if (optAudio) {
-        techBullets.push(`${techBullets.length + 1}. **Audio Ambient (Web Audio API):** Sertakan efek suara atau nada latar lembut berbasis Web Audio API yang hanya aktif setelah tombol Mulai diklik, lengkap dengan opsi Mute sebelum pemutaran dimulai.`);
+        techBullets.push(`${techBullets.length + 1}. **Desain Suara Ambient (Web Audio API):** Bangun sintesis suara latar dan efek transisi lembut menggunakan **Web Audio API** murni (tanpa file MP3 eksternal) yang aktif saat tombol Mulai ditekan, lengkap dengan tombol *Mute/Unmute* di layar pembuka.`);
       }
 
-      let promptText = `Buatkan sebuah artefak interaktif berupa cerita animasi grafis dalam SATU file HTML mandiri (menggabungkan HTML, CSS, dan JavaScript dalam satu file lengkap tanpa file eksternal).
+      let promptText = `Bertindaklah sebagai *Creative Director* dan *Motion Graphics Developer* ahli. Buatkan sebuah artefak cerita animasi grafis dalam **SATU file HTML mandiri** (seluruh HTML, CSS, ilustrasi SVG, dan JavaScript tergabung rapi dalam satu file tanpa dependensi lokal eksternal).
 
-### Konsep Cerita
+### Konsep & Struktur Cerita
 - **Judul / Tema:** ${themeText}
 - **Gaya Visual:** ${visualStyle}
-- **Target Durasi & Adegan:** Sekitar ${duration}, terdiri dari ${scenes} berurutan dengan transisi halus dan alur cerita yang kuat.
-- **Bahasa Teks:** ${lang} (maksimal 1–2 kalimat singkat per adegan agar nyaman dibaca).`;
+- **Target Durasi:** ${durationText}
+- **Struktur & Jumlah Adegan:** ${scenesText} — bangun alur emosional yang runtut dari pembuka yang memikat hingga penutup yang berkesan.
+- **Bahasa & Gaya Narasi:** ${lang} (maksimal 1–2 kalimat ringkas dan kuat per adegan).`;
 
       if (notes) {
-        promptText += `\n- **Catatan Khusus:** ${notes}`;
+        promptText += `\n- **Arahan Khusus:** ${notes}`;
       }
 
       promptText += `
 
-### Spesifikasi Teknis Format ${pgSelectedRatio} & Siap Rekam Video
+### Spesifikasi Teknis & Standar Produksi (${pgSelectedRatio})
 ${techBullets.join('\n')}
 
-Pastikan seluruh kode lengkap dari \`<!DOCTYPE html>\` hingga \`</html>\`, rapi, bebas error konsol, dan langsung berjalan mulus saat dibuka di browser.`;
+### Persyaratan Kode
+- Gunakan arsitektur *timeline/scene controller* berbasis JavaScript yang bersih dan akurat sehingga mudah dimodifikasi durasi maupun urutan adegannya.
+- Pastikan kode 100% lengkap dari \`<!DOCTYPE html>\` hingga \`</html>\`, bebas error konsol, dan langsung berjalan sempurna saat dibuka di browser.`;
 
       const outputEl = document.getElementById('prompt-output');
       outputEl.value = promptText;
