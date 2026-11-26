@@ -1,426 +1,1415 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id" class="antialiased">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HTML Content Player</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        surface: '#121214',
-                        panel: '#18181b',
-                        border: '#27272a',
-                    }
-                }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Artefak Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
             }
+          }
         }
-    </script>
-    <style>
-        /* Custom scrollbar untuk editor/modal */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #3f3f46;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #52525b;
-        }
+      }
+    };
+  </script>
 
-        /* Mode Fullscreen Murni: Menyembunyikan semua UI kecuali kontainer iframe */
-        body.clean-fullscreen #top-bar,
-        body.clean-fullscreen #empty-state,
-        body.clean-fullscreen #paste-modal,
-        body.clean-fullscreen #toast-container {
-            display: none !important;
-        }
+  <style>
+    /* Custom scrollbar & smooth transitions */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
 
-        body.clean-fullscreen #player-wrapper {
-            position: fixed !important;
-            inset: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            z-index: 9999 !important;
-            background: #000 !important;
-        }
+    /* Fullscreen Clean Mode styling */
+    #stage-container:fullscreen {
+      background-color: #000000 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      padding: 0 !important;
+      border-radius: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    #stage-container.cursor-hidden {
+      cursor: none !important;
+    }
 
-        body.clean-fullscreen #content-frame {
-            border-radius: 0 !important;
-            border: none !important;
-            width: 100% !important;
-            height: 100% !important;
-        }
-    </style>
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.15); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .rec-pulse::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      background-color: #ef4444;
+      animation: pulse-ring 1.5s infinite;
+      z-index: 0;
+    }
+  </style>
 </head>
-<body class="bg-surface text-zinc-200 font-sans h-screen flex flex-col overflow-hidden select-none antialiased">
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
-    <!-- Top Control Bar -->
-    <header id="top-bar" class="h-14 border-b border-border bg-panel/80 backdrop-blur-md px-4 flex items-center justify-between shrink-0 z-20 transition-all">
-        <!-- Brand / Status -->
-        <div class="flex items-center gap-3 min-w-0">
-            <div class="w-8 h-8 rounded-lg bg-zinc-800 border border-zinc-700/80 flex items-center justify-center text-emerald-400 shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header & Main Navigation -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-base sm:text-lg tracking-tight leading-none">Artefak Studio</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block mt-0.5">Pemutar Cerita & Generator Prompt Claude</p>
+        </div>
+      </div>
+
+      <!-- Segmented Navigation Tabs -->
+      <nav aria-label="Navigasi Utama" class="flex items-center bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+        <button
+          id="tab-btn-viewer"
+          type="button"
+          onclick="switchTab('viewer')"
+          class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none" />
+          </svg>
+          <span>HTML Viewer</span>
+        </button>
+
+        <button
+          id="tab-btn-generator"
+          type="button"
+          onclick="switchTab('generator')"
+          class="flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-150 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+          <span>Prompt Generator</span>
+        </button>
+      </nav>
+
+      <!-- Theme Toggle -->
+      <button
+        id="theme-toggle"
+        type="button"
+        title="Ubah Tema Gelap / Terang"
+        class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors shrink-0"
+      >
+        <!-- Sun icon (shown in dark mode) -->
+        <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="5" />
+          <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+        </svg>
+        <!-- Moon icon (shown in light mode) -->
+        <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: HTML VIEWER (PEMUTAR ARTEFAK CERITA ANIMASI)                 -->
+    <!-- =================================================================== -->
+    <section id="panel-viewer" class="space-y-5">
+      <!-- Top Action & Source Bar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <!-- File Input / Drag & Drop Compact Area -->
+          <div
+            id="drop-zone"
+            class="flex-1 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 bg-slate-50/70 dark:bg-slate-800/40 transition-colors cursor-pointer"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                 </svg>
+              </div>
+              <div class="min-w-0">
+                <p id="loaded-file-name" class="text-sm font-semibold truncate">Pilih atau seret file artefak (.html)</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Mendukung file HTML mandiri dari Claude atau tempel kode langsung</p>
+              </div>
             </div>
-            <div class="truncate">
-                <h1 class="text-sm font-medium text-zinc-100 leading-none truncate">HTML Player</h1>
-                <p id="file-status" class="text-xs text-zinc-500 mt-1 truncate">Belum ada konten dimuat</p>
+
+            <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+              <input type="file" id="html-file-input" accept=".html,.htm,text/html" class="hidden" />
+              <button
+                type="button"
+                onclick="document.getElementById('html-file-input').click()"
+                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+              >
+                Buka File
+              </button>
+              <button
+                type="button"
+                onclick="togglePasteModal(true)"
+                class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors"
+              >
+                Tempel Kode
+              </button>
+              <button
+                type="button"
+                onclick="loadDemoStory()"
+                title="Muat contoh cerita animasi vertikal bawaan"
+                class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium transition-colors"
+              >
+                Contoh
+              </button>
             </div>
+          </div>
+
+          <!-- Aspect Ratio Selector -->
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Rasio Frame:</span>
+            <div class="grid grid-cols-4 sm:flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700/70 gap-1">
+              <button type="button" data-ratio="9:16" onclick="setAspectRatio('9:16')" class="ratio-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all">
+                9:16
+              </button>
+              <button type="button" data-ratio="16:9" onclick="setAspectRatio('16:9')" class="ratio-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">
+                16:9
+              </button>
+              <button type="button" data-ratio="1:1" onclick="setAspectRatio('1:1')" class="ratio-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">
+                1:1
+              </button>
+              <button type="button" data-ratio="fit" onclick="setAspectRatio('fit')" class="ratio-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">
+                Fit Layar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playback & Recording Control Toolbar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <!-- Left: Countdown & Replay -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path stroke-linecap="round" d="M12 7v5l3 2" />
+            </svg>
+            <label for="countdown-select" class="text-xs font-medium text-slate-600 dark:text-slate-300">Jeda Awal:</label>
+            <select id="countdown-select" class="bg-transparent text-xs font-bold text-indigo-600 dark:text-indigo-400 focus:outline-none cursor-pointer">
+              <option value="0" class="bg-white dark:bg-slate-800">0 detik (Langsung)</option>
+              <option value="3" selected class="bg-white dark:bg-slate-800">3 detik</option>
+              <option value="5" class="bg-white dark:bg-slate-800">5 detik</option>
+              <option value="10" class="bg-white dark:bg-slate-800">10 detik</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onclick="startPlaybackWithCountdown()"
+            class="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Mulai / Putar Ulang</span>
+          </button>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="flex items-center gap-2 shrink-0">
-            <!-- Hidden File Input -->
-            <input type="file" id="file-input" accept=".html,.htm,text/html" class="hidden">
+        <!-- Right: Clean Fullscreen & Built-in Screen Recorder -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Built-in WebM Screen/Tab Recorder -->
+          <button
+            id="btn-record"
+            type="button"
+            onclick="toggleScreenRecording()"
+            class="relative flex items-center gap-2 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/70 text-xs sm:text-sm font-semibold transition-all"
+          >
+            <span id="rec-dot" class="relative w-2.5 h-2.5 rounded-full bg-rose-600"></span>
+            <span id="rec-label">Rekam Layar (.webm)</span>
+          </button>
 
-            <!-- Import Button -->
-            <button id="btn-import" title="Impor file .html" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700/90 text-zinc-200 text-xs font-medium border border-zinc-700/60 transition-colors active:scale-95">
-                <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                </svg>
-                <span class="hidden sm:inline">Impor File</span>
+          <!-- Clean Fullscreen Button -->
+          <button
+            type="button"
+            onclick="enterCleanFullscreen()"
+            class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+            <span>Mode Bersih / Layar Penuh</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pure Black Letterbox Stage Container -->
+      <div
+        id="stage-container"
+        class="relative w-full h-[68vh] min-h-[460px] max-h-[820px] bg-black rounded-2xl overflow-hidden flex items-center justify-center shadow-xl border border-slate-800 select-none"
+      >
+        <!-- Responsive Scaled Viewport Wrapper -->
+        <div
+          id="viewport-box"
+          class="relative bg-black overflow-hidden transition-all duration-200 flex items-center justify-center shadow-2xl"
+          style="width: 340px; height: 604px;"
+        >
+          <iframe
+            id="artifact-frame"
+            title="Pratinjau Artefak Cerita"
+            sandbox="allow-scripts allow-same-origin allow-modals"
+            class="w-full h-full border-0 bg-black block"
+          ></iframe>
+        </div>
+
+        <!-- Countdown Overlay -->
+        <div
+          id="countdown-overlay"
+          class="hidden absolute inset-0 z-20 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center text-white"
+        >
+          <p class="text-xs sm:text-sm uppercase tracking-widest text-slate-400 mb-2">Siapkan Perekam Layar...</p>
+          <div id="countdown-number" class="font-display text-7xl sm:text-8xl font-bold text-indigo-400 tabular-nums">3</div>
+          <button
+            type="button"
+            onclick="cancelCountdown()"
+            class="mt-6 px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-slate-300 transition-colors"
+          >
+            Batalkan
+          </button>
+        </div>
+
+        <!-- Floating Controls inside Fullscreen Mode (Auto-hides on inactivity) -->
+        <div
+          id="fullscreen-hud"
+          class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900/85 backdrop-blur-md border border-white/15 text-white shadow-2xl transition-opacity duration-300"
+        >
+          <button
+            type="button"
+            onclick="startPlaybackWithCountdown()"
+            class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold transition-colors"
+          >
+            <span>Putar Ulang</span>
+          </button>
+          <button
+            type="button"
+            onclick="exitCleanFullscreen()"
+            class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold transition-colors"
+          >
+            <span>Keluar Layar Penuh (ESC)</span>
+          </button>
+        </div>
+
+        <!-- Resolution Badge (Hidden in Fullscreen) -->
+        <div id="stage-badge" class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-white/10 backdrop-blur-sm text-[11px] font-mono text-slate-300 pointer-events-none">
+          9:16 Vertikal
+        </div>
+      </div>
+
+      <!-- Helpful Recording Tips Footer -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-600 dark:text-slate-400">
+        <div class="bg-white dark:bg-slate-900/70 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-800 flex items-start gap-2.5">
+          <span class="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold">1</span>
+          <p>Pilih rasio <strong>9:16</strong>, lalu klik <strong>Mode Bersih / Layar Penuh</strong> agar latar belakang menjadi hitam pekat tanpa tombol.</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900/70 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-800 flex items-start gap-2.5">
+          <span class="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold">2</span>
+          <p>Gunakan <strong>Jeda Awal 3–5 detik</strong> dan klik <strong>Mulai / Putar Ulang</strong> supaya Anda sempat menekan rekam di Windows/Mac/OBS.</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900/70 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-800 flex items-start gap-2.5">
+          <span class="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold">3</span>
+          <p>Jika memakai <strong>Rekam Layar (.webm)</strong> bawaan, pilih tab ini lalu konversi file hasil unduhan ke <strong>MP4</strong> bila diperlukan.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: PROMPT GENERATOR (GENERATOR TEMPLATE PROMPT CLAUDE)          -->
+    <!-- =================================================================== -->
+    <section id="panel-generator" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Customization Form (7 cols) -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+              <h2 class="font-display font-bold text-lg">Kustomisasi Cerita Animasi</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Isi detail cerita Anda, lalu salin prompt yang sudah terstruktur untuk Claude.</p>
+            </div>
+            <button
+              type="button"
+              onclick="resetGeneratorForm()"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors"
+            >
+              Reset
             </button>
+          </div>
 
-            <!-- Paste Button -->
-            <button id="btn-paste" title="Tempel kode HTML" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700/90 text-zinc-200 text-xs font-medium border border-zinc-700/60 transition-colors active:scale-95">
-                <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          <!-- 1. Judul / Tema Cerita -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="pg-title" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Judul / Tema Cerita
+              </label>
+              <button
+                type="button"
+                onclick="fillRandomIdea()"
+                class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
                 </svg>
-                <span class="hidden sm:inline">Paste Kode</span>
+                <span>Ide Acak</span>
+              </button>
+            </div>
+            <input
+              id="pg-title"
+              type="text"
+              oninput="updateGeneratedPrompt()"
+              placeholder="Contoh: Ketenangan di balik hujan sore dan secangkir kopi hangat"
+              class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+            />
+          </div>
+
+          <!-- 2. Rasio Layar (Segmented Pills) -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Rasio Layar & Format
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button
+                type="button"
+                data-pg-ratio="9:16"
+                onclick="setPgRatio('9:16')"
+                class="pg-ratio-btn p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 text-left transition-all"
+              >
+                <div class="text-xs font-bold text-indigo-700 dark:text-indigo-300">9:16 Vertikal</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Shorts / Reels / TikTok</div>
+              </button>
+
+              <button
+                type="button"
+                data-pg-ratio="16:9"
+                onclick="setPgRatio('16:9')"
+                class="pg-ratio-btn p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-left transition-all"
+              >
+                <div class="text-xs font-bold">16:9 Horizontal</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">YouTube / Presentasi</div>
+              </button>
+
+              <button
+                type="button"
+                data-pg-ratio="1:1"
+                onclick="setPgRatio('1:1')"
+                class="pg-ratio-btn p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-left transition-all"
+              >
+                <div class="text-xs font-bold">1:1 Persegi</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Feed Instagram / Sosial</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Gaya Visual -->
+          <div class="space-y-2">
+            <label for="pg-style" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Gaya Visual & Ilustrasi
+            </label>
+            <select
+              id="pg-style"
+              onchange="handleStyleChange()"
+              class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="Ilustrasi SVG Flat Modern dengan gradasi lembut dan pencahayaan hangat">Ilustrasi SVG Flat Modern</option>
+              <option value="Kartun Lembut / Storybook dengan nuansa dongeng hangat dan karakter ekspresif">Kartun Lembut / Storybook</option>
+              <option value="Sinematik Gelap / Neon dengan kontras dramatis dan partikel cahaya">Sinematik Gelap / Neon</option>
+              <option value="Minimalis Tipografi & Motion Graphic geometris yang bersih dan elegan">Minimalis Tipografi & Motion</option>
+              <option value="Nuansa Cat Air / Pastel Hangat yang menenangkan dan puitis">Cat Air / Pastel Hangat</option>
+              <option value="custom">Kustom (Tulis gaya sendiri...)</option>
+            </select>
+            <input
+              id="pg-style-custom"
+              type="text"
+              oninput="updateGeneratedPrompt()"
+              placeholder="Tulis deskripsi gaya visual yang diinginkan..."
+              class="hidden w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 mt-2"
+            />
+          </div>
+
+          <!-- 4. Target Durasi, Jumlah Adegan, & Bahasa (3-Column Grid) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- Durasi -->
+            <div class="space-y-1.5">
+              <label for="pg-duration" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Target Durasi
+              </label>
+              <select
+                id="pg-duration"
+                onchange="updateGeneratedPrompt()"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="15–30 detik">15–30 detik</option>
+                <option value="30–45 detik" selected>30–45 detik</option>
+                <option value="45–60 detik">45–60 detik</option>
+                <option value="60–90 detik">60–90 detik</option>
+              </select>
+            </div>
+
+            <!-- Jumlah Adegan -->
+            <div class="space-y-1.5">
+              <label for="pg-scenes" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Jumlah Adegan
+              </label>
+              <select
+                id="pg-scenes"
+                onchange="updateGeneratedPrompt()"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="3 adegan">3 adegan</option>
+                <option value="4 adegan" selected>4 adegan</option>
+                <option value="5 adegan">5 adegan</option>
+                <option value="6 adegan">6 adegan</option>
+                <option value="7 adegan">7 adegan</option>
+              </select>
+            </div>
+
+            <!-- Bahasa -->
+            <div class="space-y-1.5">
+              <label for="pg-lang" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Bahasa Teks
+              </label>
+              <select
+                id="pg-lang"
+                onchange="updateGeneratedPrompt()"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Bahasa Indonesia (singkat, mengalir, mudah dibaca)" selected>Bahasa Indonesia</option>
+                <option value="Bahasa Inggris (concise, engaging, easy to read)">Bahasa Inggris</option>
+                <option value="Bilingual Indonesia & Inggris (teks utama Bahasa Indonesia dengan subtitel kecil Bahasa Inggris)">Bilingual (ID + EN)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 5. Opsi Teknis Perekaman -->
+          <div class="space-y-2.5 pt-1">
+            <span class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Opsi Teknis Siap Rekam Video
+            </span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 cursor-pointer hover:border-indigo-400 transition-colors">
+                <input id="opt-autohide" type="checkbox" checked onchange="updateGeneratedPrompt()" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+                <span class="text-xs leading-relaxed">
+                  <strong class="block text-slate-800 dark:text-slate-100">Tombol Mulai + Auto-hide UI</strong>
+                  <span class="text-slate-500 dark:text-slate-400">Semua tombol hilang otomatis saat cerita diputar.</span>
+                </span>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 cursor-pointer hover:border-indigo-400 transition-colors">
+                <input id="opt-safezone" type="checkbox" checked onchange="updateGeneratedPrompt()" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+                <span class="text-xs leading-relaxed">
+                  <strong class="block text-slate-800 dark:text-slate-100">Zona Aman (Safe Zone)</strong>
+                  <span class="text-slate-500 dark:text-slate-400">Teks tidak tertutup tombol aplikasi video pendek.</span>
+                </span>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 cursor-pointer hover:border-indigo-400 transition-colors">
+                <input id="opt-endpause" type="checkbox" checked onchange="updateGeneratedPrompt()" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+                <span class="text-xs leading-relaxed">
+                  <strong class="block text-slate-800 dark:text-slate-100">Jeda Akhir 2 Detik + Replay</strong>
+                  <span class="text-slate-500 dark:text-slate-400">Penutup cerita tidak terpotong mendadak.</span>
+                </span>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 cursor-pointer hover:border-indigo-400 transition-colors">
+                <input id="opt-audio" type="checkbox" checked onchange="updateGeneratedPrompt()" class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+                <span class="text-xs leading-relaxed">
+                  <strong class="block text-slate-800 dark:text-slate-100">Efek Suara Lembut (Web Audio)</strong>
+                  <span class="text-slate-500 dark:text-slate-400">Suara ambient halus dengan tombol Mute awal.</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 6. Instruksi Tambahan -->
+          <div class="space-y-1.5">
+            <label for="pg-notes" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Catatan / Alur Khusus (Opsional)
+            </label>
+            <textarea
+              id="pg-notes"
+              rows="2"
+              oninput="updateGeneratedPrompt()"
+              placeholder="Contoh: Gunakan palet warna biru malam dan kuning lampu jalan, tutup dengan kutipan motivasi singkat."
+              class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Right Column: Live Prompt Preview (5 cols) -->
+        <div class="lg:col-span-5 lg:sticky lg:top-22 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <h3 class="font-display font-bold text-base">Hasil Prompt Siap Pakai</h3>
+            </div>
+            <button
+              type="button"
+              onclick="copyGeneratedPrompt()"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+              </svg>
+              <span>Salin Prompt</span>
             </button>
+          </div>
 
-            <!-- Divider -->
-            <div class="h-4 w-[1px] bg-border mx-1"></div>
+          <div class="relative">
+            <textarea
+              id="prompt-output"
+              readonly
+              rows="19"
+              class="w-full p-4 rounded-xl bg-slate-950 text-slate-100 font-mono text-xs leading-relaxed border border-slate-800 focus:outline-none resize-y"
+            ></textarea>
+          </div>
 
-            <!-- Clean Fullscreen Button -->
-            <button id="btn-fullscreen" disabled title="Mode Layar Penuh Bersih (Tanpa UI)" class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800/50 disabled:text-zinc-600 disabled:border-zinc-800 text-white text-xs font-medium border border-emerald-500/50 transition-all active:scale-95 disabled:pointer-events-none">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
-                </svg>
-                <span>Fullscreen</span>
-            </button>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span>Tempel prompt ini langsung ke chat Claude.</span>
+            <span id="prompt-char-count">0 karakter</span>
+          </div>
         </div>
-    </header>
+      </div>
+    </section>
 
-    <!-- Main Player Area -->
-    <main id="player-wrapper" class="flex-1 relative flex items-center justify-center p-3 sm:p-5 bg-surface overflow-hidden">
-        
-        <!-- Empty State / Drag & Drop Zone -->
-        <div id="empty-state" class="w-full max-w-md border-2 border-dashed border-zinc-800 hover:border-zinc-700 rounded-2xl p-8 text-center transition-colors flex flex-col items-center justify-center bg-panel/30">
-            <div class="w-12 h-12 rounded-xl bg-zinc-800/80 border border-zinc-700/50 flex items-center justify-center text-zinc-400 mb-4">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-            </div>
-            <h2 class="text-sm font-medium text-zinc-200 mb-1">Siap Memutar Konten HTML</h2>
-            <p class="text-xs text-zinc-500 leading-relaxed mb-6">
-                Tarik & lepas file <code class="text-zinc-400">.html</code> ke area ini, gunakan tombol impor, atau tempel kode HTML secara langsung.
-            </p>
-            <div class="flex items-center gap-3 w-full">
-                <button onclick="document.getElementById('file-input').click()" class="flex-1 py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 border border-zinc-700/60 transition-colors">
-                    Pilih File
-                </button>
-                <button onclick="openPasteModal()" class="flex-1 py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 border border-zinc-700/60 transition-colors">
-                    Tempel Kode
-                </button>
-            </div>
+  </main>
+
+  <!-- Modal for Pasting Raw HTML Code -->
+  <div id="paste-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg">Tempel Kode HTML Artefak</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Salin kode HTML lengkap dari Claude dan tempel di bawah ini.</p>
         </div>
+        <button type="button" onclick="togglePasteModal(false)" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
 
-        <!-- Sandboxed Iframe Container -->
-        <iframe id="content-frame" class="hidden w-full h-full bg-white rounded-xl border border-border shadow-2xl" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-pointer-lock"></iframe>
-    </main>
+      <textarea
+        id="raw-html-textarea"
+        rows="12"
+        placeholder="<!DOCTYPE html>
+<html>
+...
+</html>"
+        class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      ></textarea>
 
-    <!-- Paste HTML Modal -->
-    <div id="paste-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-panel border border-border rounded-2xl w-full max-w-2xl flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <!-- Modal Header -->
-            <div class="px-5 py-3.5 border-b border-border flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="text-sm font-medium text-zinc-100">Tempel Kode HTML</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button id="btn-clipboard-paste" class="text-xs px-2.5 py-1 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 transition-colors">
-                        Tempel dari Clipboard
-                    </button>
-                    <button id="btn-close-modal" class="p-1 text-zinc-400 hover:text-zinc-200 rounded-lg transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
+      <div class="flex items-center justify-end gap-2.5">
+        <button
+          type="button"
+          onclick="togglePasteModal(false)"
+          class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          onclick="applyPastedHtml()"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm"
+        >
+          Muat ke Pemutar
+        </button>
+      </div>
+    </div>
+  </div>
 
-            <!-- Textarea -->
-            <div class="p-4 bg-surface">
-                <textarea id="html-textarea" rows="12" placeholder="<!DOCTYPE html>&#10;<html>&#10;  <body>&#10;    <h1>Halo Dunia</h1>&#10;  </body>&#10;</html>" class="w-full bg-panel border border-border rounded-xl p-3.5 text-xs font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-zinc-600 resize-none leading-relaxed"></textarea>
-            </div>
+  <script>
+    /* =====================================================================
+       STATE & INITIALIZATION
+       ===================================================================== */
+    let currentHtmlContent = '';
+    let currentAspectRatio = '9:16';
+    let pgSelectedRatio = '9:16';
+    let countdownTimer = null;
+    let hudTimeout = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let activeStream = null;
 
-            <!-- Modal Footer -->
-            <div class="px-5 py-3.5 border-t border-border bg-panel flex items-center justify-end gap-2.5">
-                <button id="btn-cancel-modal" class="px-4 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors">
-                    Batal
-                </button>
-                <button id="btn-run-pasted" class="px-4 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
-                    Jalankan Konten
-                </button>
-            </div>
-        </div>
+    // Sample vertical animated story built-in so user can test immediately
+    const DEMO_STORY_HTML = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #000;
+    color: #fff;
+    font-family: 'Inter', system-ui, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .canvas {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14% 10% 18%;
+  }
+  .stars {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(2px 2px at 20% 18%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 72% 14%, #fde68a, transparent),
+      radial-gradient(2px 2px at 45% 28%, #e0e7ff, transparent),
+      radial-gradient(1.5px 1.5px at 82% 35%, #fff, transparent),
+      radial-gradient(2px 2px at 15% 42%, #c7d2fe, transparent);
+    animation: twinkle 3s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { from { opacity: 0.45; } to { opacity: 1; } }
+
+  .moon {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fef9c3, #fde047);
+    box-shadow: 0 0 40px rgba(253, 224, 71, 0.45);
+    margin: 0 auto;
+    animation: float 4s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .scene-box {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .badge {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #a5b4fc;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  .caption {
+    font-size: 20px;
+    line-height: 1.5;
+    font-weight: 600;
+    color: #f8fafc;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    opacity: 0;
+    transform: translateY(12px);
+    transition: all 0.7s ease;
+  }
+  .caption.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .hills {
+    position: absolute;
+    bottom: -5%;
+    left: -10%;
+    right: -10%;
+    height: 28%;
+    background: #090d16;
+    border-radius: 50% 50% 0 0;
+    z-index: 1;
+  }
+  .progress {
+    position: relative;
+    z-index: 3;
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bar {
+    height: 100%;
+    width: 0%;
+    background: #fde047;
+    transition: width 0.3s linear;
+  }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="stars"></div>
+    <div class="moon"></div>
+
+    <div class="scene-box">
+      <div class="badge" id="step-label">ADEGAN 1 / 3</div>
+      <div class="caption" id="story-text">Terkadang langkah terbaik dimulai saat dunia terasa hening.</div>
     </div>
 
-    <!-- Minimal Toast Notification -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col gap-2"></div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="hills"></div>
+  </div>
 
-    <script>
-        // Referensi Elemen DOM
-        const fileInput = document.getElementById('file-input');
-        const btnImport = document.getElementById('btn-import');
-        const btnPaste = document.getElementById('btn-paste');
-        const btnFullscreen = document.getElementById('btn-fullscreen');
-        const fileStatus = document.getElementById('file-status');
-        
-        const emptyState = document.getElementById('empty-state');
-        const contentFrame = document.getElementById('content-frame');
-        const playerWrapper = document.getElementById('player-wrapper');
+  <script>
+    const scenes = [
+      { label: 'ADEGAN 1 / 3', text: 'Terkadang langkah terbaik dimulai saat dunia terasa hening.' },
+      { label: 'ADEGAN 2 / 3', text: 'Cahaya kecil pun cukup untuk menuntun arah pulang.' },
+      { label: 'ADEGAN 3 / 3', text: 'Tarik napas sejenak—esok pagi selalu membawa harapan baru.' }
+    ];
+    let idx = 0;
+    const textEl = document.getElementById('story-text');
+    const labelEl = document.getElementById('step-label');
+    const barEl = document.getElementById('bar');
 
-        const pasteModal = document.getElementById('paste-modal');
-        const htmlTextarea = document.getElementById('html-textarea');
-        const btnCloseModal = document.getElementById('btn-close-modal');
-        const btnCancelModal = document.getElementById('btn-cancel-modal');
-        const btnRunPasted = document.getElementById('btn-run-pasted');
-        const btnClipboardPaste = document.getElementById('btn-clipboard-paste');
+    function playScene(i) {
+      textEl.classList.remove('show');
+      setTimeout(() => {
+        labelEl.textContent = scenes[i].label;
+        textEl.textContent = scenes[i].text;
+        textEl.classList.add('show');
+        barEl.style.width = (((i + 1) / scenes.length) * 100) + '%';
+      }, 250);
+    }
 
-        let hasContent = false;
+    playScene(0);
+    const interval = setInterval(() => {
+      idx++;
+      if (idx < scenes.length) {
+        playScene(idx);
+      } else {
+        clearInterval(interval);
+      }
+    }, 3400);
+  <\/script>
+</body>
+</html>`;
 
-        /**
-         * Menampilkan notifikasi toast singkat (hanya saat tidak fullscreen)
-         */
-        function showToast(message, isError = false) {
-            if (document.body.classList.contains('clean-fullscreen')) return;
+    const RANDOM_IDEAS = [
+      "Perjalanan secangkir kopi dari biji hingga menghangatkan pagi yang hujan",
+      "Kisah singkat tentang berani memulai kembali setelah kegagalan",
+      "Mengapa langit senja selalu berubah warna sebelum malam tiba",
+      "Surat kecil untuk diri sendiri di masa depan agar tetap tenang",
+      "Petualangan kunang-kunang kecil mencari cahaya di hutan bambu"
+    ];
 
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            toast.className = `px-3.5 py-2 rounded-lg text-xs font-medium shadow-lg border backdrop-blur-md transition-all duration-200 transform translate-y-2 opacity-0 ${
-                isError 
-                ? 'bg-red-950/90 border-red-800/60 text-red-200' 
-                : 'bg-zinc-900/90 border-zinc-700/60 text-zinc-200'
-            }`;
-            toast.textContent = message;
-            container.appendChild(toast);
+    /* =====================================================================
+       THEME MANAGEMENT (AUTO SYSTEM + MANUAL TOGGLE)
+       ===================================================================== */
+    function initTheme() {
+      const savedTheme = localStorage.getItem('artefak-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
+      applyTheme(isDark);
+    }
 
-            // Animasi masuk
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
+    function applyTheme(isDark) {
+      const html = document.documentElement;
+      const sunIcon = document.getElementById('icon-sun');
+      const moonIcon = document.getElementById('icon-moon');
+      if (isDark) {
+        html.classList.add('dark');
+        sunIcon.classList.remove('hidden');
+        moonIcon.classList.add('hidden');
+      } else {
+        html.classList.remove('dark');
+        sunIcon.classList.add('hidden');
+        moonIcon.classList.remove('hidden');
+      }
+    }
 
-            // Hapus otomatis
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 200);
-            }, 2800);
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const isDark = !document.documentElement.classList.contains('dark');
+      localStorage.setItem('artefak-theme', isDark ? 'dark' : 'light');
+      applyTheme(isDark);
+    });
+
+    /* =====================================================================
+       TAB NAVIGATION
+       ===================================================================== */
+    function switchTab(tabName) {
+      const viewerPanel = document.getElementById('panel-viewer');
+      const genPanel = document.getElementById('panel-generator');
+      const btnViewer = document.getElementById('tab-btn-viewer');
+      const btnGen = document.getElementById('tab-btn-generator');
+
+      const activeClasses = ['bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm', 'font-semibold'];
+      const inactiveClasses = ['text-slate-600', 'dark:text-slate-300', 'hover:text-slate-900', 'dark:hover:text-white', 'font-medium'];
+
+      if (tabName === 'viewer') {
+        viewerPanel.classList.remove('hidden');
+        genPanel.classList.add('hidden');
+        btnViewer.classList.add(...activeClasses);
+        btnViewer.classList.remove(...inactiveClasses);
+        btnGen.classList.remove(...activeClasses);
+        btnGen.classList.add(...inactiveClasses);
+        resizeViewportBox();
+      } else {
+        viewerPanel.classList.add('hidden');
+        genPanel.classList.remove('hidden');
+        btnGen.classList.add(...activeClasses);
+        btnGen.classList.remove(...inactiveClasses);
+        btnViewer.classList.remove(...activeClasses);
+        btnViewer.classList.add(...inactiveClasses);
+      }
+    }
+
+    /* =====================================================================
+       TAB 1: HTML VIEWER LOGIC
+       ===================================================================== */
+    function loadArtifactHtml(htmlString, sourceLabel = 'Artefak Kustom') {
+      currentHtmlContent = htmlString;
+      document.getElementById('loaded-file-name').textContent = sourceLabel;
+      renderIframeFromContent();
+      resizeViewportBox();
+    }
+
+    function renderIframeFromContent() {
+      const iframe = document.getElementById('artifact-frame');
+      // Force a clean reload from frame 0 by resetting srcdoc
+      iframe.srcdoc = '';
+      requestAnimationFrame(() => {
+        iframe.srcdoc = currentHtmlContent;
+      });
+    }
+
+    function loadDemoStory() {
+      loadArtifactHtml(DEMO_STORY_HTML, 'Contoh_Cerita_Malam_9x16.html');
+      showToast('Contoh cerita animasi dimuat');
+    }
+
+    // File picker handler
+    document.getElementById('html-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      readHtmlFile(file);
+      e.target.value = '';
+    });
+
+    // Drag and Drop handlers
+    const dropZone = document.getElementById('drop-zone');
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+      const file = e.dataTransfer.files[0];
+      if (file) readHtmlFile(file);
+    });
+
+    function readHtmlFile(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        loadArtifactHtml(ev.target.result, file.name);
+        showToast(`Berhasil memuat "${file.name}"`);
+      };
+      reader.onerror = () => {
+        showToast('Gagal membaca file HTML.', true);
+      };
+      reader.readAsText(file);
+    }
+
+    // Paste Modal handlers
+    function togglePasteModal(show) {
+      const modal = document.getElementById('paste-modal');
+      if (show) {
+        modal.classList.remove('hidden');
+        document.getElementById('raw-html-textarea').focus();
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function applyPastedHtml() {
+      const code = document.getElementById('raw-html-textarea').value.trim();
+      if (!code) {
+        showToast('Silakan tempel kode HTML terlebih dahulu.', true);
+        return;
+      }
+      loadArtifactHtml(code, 'Kode_HTML_Tempelan.html');
+      togglePasteModal(false);
+      showToast('Kode HTML berhasil dimuat');
+    }
+
+    // Aspect Ratio & Responsive Scaling inside Pure Black Letterbox
+    function setAspectRatio(ratio) {
+      currentAspectRatio = ratio;
+      document.querySelectorAll('.ratio-btn').forEach((btn) => {
+        const isSelected = btn.getAttribute('data-ratio') === ratio;
+        if (isSelected) {
+          btn.classList.add('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm', 'font-semibold');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-300', 'font-medium');
+        } else {
+          btn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm', 'font-semibold');
+          btn.classList.add('text-slate-600', 'dark:text-slate-300', 'font-medium');
         }
+      });
 
-        /**
-         * Memuat string HTML ke dalam iframe sandbox
-         */
-        function renderHTMLContent(htmlString, sourceLabel) {
-            if (!htmlString || !htmlString.trim()) {
-                showToast('Konten HTML kosong.', true);
-                return;
-            }
+      const labels = {
+        '9:16': '9:16 Vertikal',
+        '16:9': '16:9 Horizontal',
+        '1:1': '1:1 Persegi',
+        'fit': 'Fit Layar Penuh'
+      };
+      document.getElementById('stage-badge').textContent = labels[ratio] || ratio;
+      resizeViewportBox();
+    }
 
-            try {
-                // Gunakan srcdoc untuk rendering cepat & terisolasi
-                contentFrame.srcdoc = htmlString;
-                
-                // Update tampilan UI
-                emptyState.classList.add('hidden');
-                contentFrame.classList.remove('hidden');
-                
-                hasContent = true;
-                btnFullscreen.disabled = false;
-                fileStatus.textContent = sourceLabel;
-                fileStatus.classList.replace('text-zinc-500', 'text-emerald-400');
+    function resizeViewportBox() {
+      const stage = document.getElementById('stage-container');
+      const box = document.getElementById('viewport-box');
+      if (!stage || !box) return;
 
-                showToast(`Memutar: ${sourceLabel}`);
-            } catch (err) {
-                console.error('Gagal memuat konten:', err);
-                showToast('Terjadi kesalahan saat memuat HTML.', true);
-            }
+      const stageW = stage.clientWidth;
+      const stageH = stage.clientHeight;
+
+      if (currentAspectRatio === 'fit') {
+        box.style.width = `${stageW}px`;
+        box.style.height = `${stageH}px`;
+        return;
+      }
+
+      let targetRatio = 9 / 16;
+      if (currentAspectRatio === '16:9') targetRatio = 16 / 9;
+      if (currentAspectRatio === '1:1') targetRatio = 1;
+
+      const stageRatio = stageW / stageH;
+      let finalW, finalH;
+
+      if (stageRatio > targetRatio) {
+        // Stage is wider than target -> constrain by height
+        finalH = stageH;
+        finalW = finalH * targetRatio;
+      } else {
+        // Stage is taller than target -> constrain by width
+        finalW = stageW;
+        finalH = finalW / targetRatio;
+      }
+
+      box.style.width = `${Math.floor(finalW)}px`;
+      box.style.height = `${Math.floor(finalH)}px`;
+    }
+
+    window.addEventListener('resize', resizeViewportBox);
+
+    // Delayed Countdown & Replay
+    function startPlaybackWithCountdown() {
+      cancelCountdown();
+      const delaySec = parseInt(document.getElementById('countdown-select').value, 10) || 0;
+
+      if (delaySec === 0) {
+        renderIframeFromContent();
+        return;
+      }
+
+      const overlay = document.getElementById('countdown-overlay');
+      const numEl = document.getElementById('countdown-number');
+      let remaining = delaySec;
+
+      numEl.textContent = remaining;
+      overlay.classList.remove('hidden');
+
+      countdownTimer = setInterval(() => {
+        remaining--;
+        if (remaining > 0) {
+          numEl.textContent = remaining;
+        } else {
+          cancelCountdown();
+          renderIframeFromContent();
         }
+      }, 1000);
+    }
 
-        /**
-         * Membaca file lokal yang dipilih atau di-drop
-         */
-        function handleFileUpload(file) {
-            if (!file) return;
+    function cancelCountdown() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      document.getElementById('countdown-overlay').classList.add('hidden');
+    }
 
-            const isHtml = file.type === 'text/html' || file.name.endsWith('.html') || file.name.endsWith('.htm');
-            if (!isHtml) {
-                showToast('Harap pilih file berformat .html atau .htm', true);
-                return;
+    // Clean Fullscreen Mode with Auto-hide Controls & Cursor
+    function enterCleanFullscreen() {
+      const stage = document.getElementById('stage-container');
+      if (stage.requestFullscreen) {
+        stage.requestFullscreen().catch(() => {
+          showToast('Browser memblokir mode layar penuh otomatis.', true);
+        });
+      } else if (stage.webkitRequestFullscreen) {
+        stage.webkitRequestFullscreen();
+      }
+    }
+
+    function exitCleanFullscreen() {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function showHudTemporarily() {
+      if (!document.fullscreenElement) return;
+      const stage = document.getElementById('stage-container');
+      const hud = document.getElementById('fullscreen-hud');
+
+      stage.classList.remove('cursor-hidden');
+      hud.classList.remove('hidden', 'opacity-0');
+
+      clearTimeout(hudTimeout);
+      hudTimeout = setTimeout(() => {
+        if (document.fullscreenElement) {
+          hud.classList.add('opacity-0');
+          stage.classList.add('cursor-hidden');
+          setTimeout(() => {
+            if (hud.classList.contains('opacity-0')) {
+              hud.classList.add('hidden');
             }
-
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                renderHTMLContent(e.target.result, file.name);
-            };
-            reader.onerror = () => {
-                showToast('Gagal membaca file.', true);
-            };
-            reader.readAsText(file);
+          }, 300);
         }
+      }, 2000);
+    }
 
-        // Event Listeners: Impor File
-        btnImport.addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                handleFileUpload(e.target.files[0]);
-                fileInput.value = ''; // Reset agar file yang sama bisa dipilih ulang
-            }
+    document.addEventListener('fullscreenchange', () => {
+      const stage = document.getElementById('stage-container');
+      const hud = document.getElementById('fullscreen-hud');
+      const badge = document.getElementById('stage-badge');
+
+      setTimeout(resizeViewportBox, 60);
+
+      if (document.fullscreenElement === stage) {
+        badge.classList.add('hidden');
+        showHudTemporarily();
+      } else {
+        badge.classList.remove('hidden');
+        hud.classList.add('hidden');
+        stage.classList.remove('cursor-hidden');
+        clearTimeout(hudTimeout);
+      }
+    });
+
+    document.getElementById('stage-container').addEventListener('mousemove', showHudTemporarily);
+    document.getElementById('stage-container').addEventListener('touchstart', showHudTemporarily, { passive: true });
+
+    // Built-in Screen / Tab Recorder (MediaRecorder -> .webm)
+    async function toggleScreenRecording() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        showToast('Browser Anda tidak mendukung perekaman layar langsung. Gunakan OBS atau perekam bawaan OS.', true);
+        return;
+      }
+
+      try {
+        activeStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: 60 },
+          audio: true
         });
 
-        // Event Listeners: Drag & Drop pada seluruh area player
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-            playerWrapper.addEventListener(eventName, (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-            });
-        });
+        recordedChunks = [];
+        const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+          ? 'video/webm;codecs=vp9'
+          : 'video/webm';
 
-        playerWrapper.addEventListener('dragover', () => {
-            emptyState.classList.add('border-emerald-500/60', 'bg-zinc-800/40');
-        });
+        mediaRecorder = new MediaRecorder(activeStream, { mimeType });
 
-        playerWrapper.addEventListener('dragleave', () => {
-            emptyState.classList.remove('border-emerald-500/60', 'bg-zinc-800/40');
-        });
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
 
-        playerWrapper.addEventListener('drop', (e) => {
-            emptyState.classList.remove('border-emerald-500/60', 'bg-zinc-800/40');
-            const files = e.dataTransfer.files;
-            if (files.length > 0) {
-                handleFileUpload(files[0]);
-            }
-        });
+        mediaRecorder.onstop = () => {
+          updateRecordingUI(false);
+          if (activeStream) {
+            activeStream.getTracks().forEach((track) => track.stop());
+            activeStream = null;
+          }
+          if (recordedChunks.length > 0) {
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cerita-animasi-${Date.now()}.webm`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('Rekaman selesai & diunduh (.webm)');
+          }
+        };
 
-        // Event Listeners: Modal Paste Kode
-        function openPasteModal() {
-            pasteModal.classList.remove('hidden');
-            htmlTextarea.focus();
+        // Handle user clicking browser's built-in "Stop sharing" bar
+        activeStream.getVideoTracks()[0].onended = () => {
+          if (mediaRecorder && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+          }
+        };
+
+        mediaRecorder.start();
+        updateRecordingUI(true);
+        showToast('Perekaman aktif! Klik "Hentikan Rekam" saat cerita selesai.');
+      } catch (err) {
+        updateRecordingUI(false);
+        showToast('Perekaman dibatalkan atau izin layar ditolak browser.', true);
+      }
+    }
+
+    function updateRecordingUI(isRecording) {
+      const btn = document.getElementById('btn-record');
+      const dot = document.getElementById('rec-dot');
+      const label = document.getElementById('rec-label');
+
+      if (isRecording) {
+        btn.classList.add('bg-rose-600', 'text-white', 'border-rose-600');
+        btn.classList.remove('bg-rose-50', 'text-rose-600', 'dark:bg-rose-950/50', 'dark:text-rose-400');
+        dot.classList.add('bg-white', 'rec-pulse');
+        dot.classList.remove('bg-rose-600');
+        label.textContent = 'Hentikan Rekam';
+      } else {
+        btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
+        btn.classList.add('bg-rose-50', 'text-rose-600', 'dark:bg-rose-950/50', 'dark:text-rose-400');
+        dot.classList.remove('bg-white', 'rec-pulse');
+        dot.classList.add('bg-rose-600');
+        label.textContent = 'Rekam Layar (.webm)';
+      }
+    }
+
+    /* =====================================================================
+       TAB 2: PROMPT GENERATOR LOGIC
+       ===================================================================== */
+    function setPgRatio(ratio) {
+      pgSelectedRatio = ratio;
+      document.querySelectorAll('.pg-ratio-btn').forEach((btn) => {
+        const isSelected = btn.getAttribute('data-pg-ratio') === ratio;
+        if (isSelected) {
+          btn.classList.add('border-2', 'border-indigo-600', 'bg-indigo-50/70', 'dark:bg-indigo-950/40');
+          btn.classList.remove('border', 'border-slate-200', 'dark:border-slate-700');
+          btn.firstElementChild.classList.add('text-indigo-700', 'dark:text-indigo-300');
+        } else {
+          btn.classList.remove('border-2', 'border-indigo-600', 'bg-indigo-50/70', 'dark:bg-indigo-950/40');
+          btn.classList.add('border', 'border-slate-200', 'dark:border-slate-700');
+          btn.firstElementChild.classList.remove('text-indigo-700', 'dark:text-indigo-300');
         }
+      });
+      updateGeneratedPrompt();
+    }
 
-        function closePasteModal() {
-            pasteModal.classList.add('hidden');
+    function handleStyleChange() {
+      const styleSelect = document.getElementById('pg-style');
+      const customInput = document.getElementById('pg-style-custom');
+      if (styleSelect.value === 'custom') {
+        customInput.classList.remove('hidden');
+        customInput.focus();
+      } else {
+        customInput.classList.add('hidden');
+      }
+      updateGeneratedPrompt();
+    }
+
+    function fillRandomIdea() {
+      const random = RANDOM_IDEAS[Math.floor(Math.random() * RANDOM_IDEAS.length)];
+      document.getElementById('pg-title').value = random;
+      updateGeneratedPrompt();
+    }
+
+    function resetGeneratorForm() {
+      document.getElementById('pg-title').value = '';
+      document.getElementById('pg-style').selectedIndex = 0;
+      document.getElementById('pg-style-custom').classList.add('hidden');
+      document.getElementById('pg-style-custom').value = '';
+      document.getElementById('pg-duration').value = '30–45 detik';
+      document.getElementById('pg-scenes').value = '4 adegan';
+      document.getElementById('pg-lang').selectedIndex = 0;
+      document.getElementById('opt-autohide').checked = true;
+      document.getElementById('opt-safezone').checked = true;
+      document.getElementById('opt-endpause').checked = true;
+      document.getElementById('opt-audio').checked = true;
+      document.getElementById('pg-notes').value = '';
+      setPgRatio('9:16');
+      showToast('Form generator di-reset');
+    }
+
+    function updateGeneratedPrompt() {
+      const titleInput = document.getElementById('pg-title').value.trim();
+      const themeText = titleInput || '[Tulis tema cerita, misalnya: Kisah ketenangan di balik hujan sore]';
+
+      const styleVal = document.getElementById('pg-style').value;
+      const customStyle = document.getElementById('pg-style-custom').value.trim();
+      const visualStyle = styleVal === 'custom'
+        ? (customStyle || '[Tulis gaya ilustrasi yang diinginkan]')
+        : styleVal;
+
+      const duration = document.getElementById('pg-duration').value;
+      const scenes = document.getElementById('pg-scenes').value;
+      const lang = document.getElementById('pg-lang').value;
+      const notes = document.getElementById('pg-notes').value.trim();
+
+      const optAutoHide = document.getElementById('opt-autohide').checked;
+      const optSafeZone = document.getElementById('opt-safezone').checked;
+      const optEndPause = document.getElementById('opt-endpause').checked;
+      const optAudio = document.getElementById('opt-audio').checked;
+
+      const ratioSpecs = {
+        '9:16': 'Kanvas Vertikal 9:16 Presisi (basis resolusi 1080x1920 atau 360x640) di tengah layar dengan latar luar hitam pekat (#000000), otomatis menyesuaikan skala (responsive scale) tanpa scroll atau bagian terpotong.',
+        '16:9': 'Kanvas Horizontal 16:9 Presisi (basis resolusi 1920x1080 atau 640x360) di tengah layar dengan latar luar hitam pekat (#000000), otomatis menyesuaikan skala (responsive scale) tanpa scroll.',
+        '1:1': 'Kanvas Persegi 1:1 Presisi (basis resolusi 1080x1080 atau 540x540) di tengah layar dengan latar luar hitam pekat (#000000), otomatis menyesuaikan skala (responsive scale) tanpa scroll.'
+      };
+
+      const techBullets = [];
+      techBullets.push(`1. **Rasio & Frame Bersih:** ${ratioSpecs[pgSelectedRatio]}`);
+
+      if (optSafeZone) {
+        techBullets.push(`2. **Zona Aman (Safe Zone):** Tempatkan teks narasi dan karakter utama di area aman tengah layar—hindari tepi terlalu bawah, terlalu atas, atau pojok kanan agar tidak tertutup tombol platform video.`);
+      }
+
+      if (optAutoHide || optEndPause) {
+        const subItems = [];
+        if (optAutoHide) {
+          subItems.push(`- Sediakan layar pembuka dengan tombol **Mulai Cerita** agar animasi tidak langsung berlalu sebelum perekaman dimulai, lalu sembunyikan seluruh tombol kontrol secara otomatis saat cerita berjalan.`);
         }
-
-        btnPaste.addEventListener('click', openPasteModal);
-        btnCloseModal.addEventListener('click', closePasteModal);
-        btnCancelModal.addEventListener('click', closePasteModal);
-
-        // Tutup modal saat klik area backdrop
-        pasteModal.addEventListener('click', (e) => {
-            if (e.target === pasteModal) closePasteModal();
-        });
-
-        // Baca dari clipboard jika diizinkan browser
-        btnClipboardPaste.addEventListener('click', async () => {
-            try {
-                const text = await navigator.clipboard.readText();
-                if (text) {
-                    htmlTextarea.value = text;
-                    showToast('Kode ditempel dari clipboard');
-                }
-            } catch (err) {
-                htmlTextarea.focus();
-                showToast('Gunakan Ctrl+V / Cmd+V di dalam kotak teks', true);
-            }
-        });
-
-        // Jalankan kode dari textarea
-        btnRunPasted.addEventListener('click', () => {
-            const code = htmlTextarea.value;
-            if (!code.trim()) {
-                showToast('Masukkan kode HTML terlebih dahulu', true);
-                return;
-            }
-            closePasteModal();
-            renderHTMLContent(code, 'Kode HTML (Paste)');
-        });
-
-        /**
-         * Fitur Clean Fullscreen (100% Bersih tanpa tombol melayang/overlay)
-         */
-        async function enterCleanFullscreen() {
-            if (!hasContent) return;
-
-            document.body.classList.add('clean-fullscreen');
-
-            try {
-                if (document.documentElement.requestFullscreen) {
-                    await document.documentElement.requestFullscreen();
-                } else if (document.documentElement.webkitRequestFullscreen) {
-                    await document.documentElement.webkitRequestFullscreen();
-                }
-            } catch (err) {
-                // Jika API Fullscreen diblokir oleh iframe host/browser,
-                // CSS .clean-fullscreen tetap membuat tampilan 100% full-viewport tanpa tombol apa pun.
-                console.warn('Fullscreen API fallback ke mode viewport penuh:', err);
-            }
+        if (optEndPause) {
+          subItems.push(`- Berikan jeda diam selama 2 detik di akhir adegan penutup sebelum menampilkan tombol **Ulangi (Replay)** yang kecil dan rapi.`);
         }
+        techBullets.push(`${techBullets.length + 1}. **Alur Pemutaran Siap Rekam:**\n${subItems.join('\n')}`);
+      }
 
-        function exitCleanFullscreen() {
-            document.body.classList.remove('clean-fullscreen');
-            if (document.fullscreenElement || document.webkitFullscreenElement) {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen().catch(() => {});
-                } else if (document.webkitExitFullscreen) {
-                    document.webkitExitFullscreen();
-                }
-            }
-        }
+      techBullets.push(`${techBullets.length + 1}. **Kualitas Animasi & Tipografi:** Gunakan animasi SVG/CSS/Canvas yang mulus (60fps), ukuran font besar dengan kontras tinggi terhadap latar belakang, serta durasi baca yang nyaman di setiap adegan.`);
 
-        btnFullscreen.addEventListener('click', enterCleanFullscreen);
+      if (optAudio) {
+        techBullets.push(`${techBullets.length + 1}. **Audio Ambient (Web Audio API):** Sertakan efek suara atau nada latar lembut berbasis Web Audio API yang hanya aktif setelah tombol Mulai diklik, lengkap dengan opsi Mute sebelum pemutaran dimulai.`);
+      }
 
-        // Sinkronisasi saat pengguna keluar dari fullscreen lewat tombol sistem / ESC
-        document.addEventListener('fullscreenchange', () => {
-            if (!document.fullscreenElement) {
-                document.body.classList.remove('clean-fullscreen');
-            }
-        });
-        document.addEventListener('webkitfullscreenchange', () => {
-            if (!document.webkitFullscreenElement) {
-                document.body.classList.remove('clean-fullscreen');
-            }
-        });
+      let promptText = `Buatkan sebuah artefak interaktif berupa cerita animasi grafis dalam SATU file HTML mandiri (menggabungkan HTML, CSS, dan JavaScript dalam satu file lengkap tanpa file eksternal).
 
-        // Shortcut Keyboard: ESC untuk keluar dari mode clean-fullscreen jika berada dalam fallback viewport
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (!pasteModal.classList.contains('hidden')) {
-                    closePasteModal();
-                } else if (document.body.classList.contains('clean-fullscreen')) {
-                    exitCleanFullscreen();
-                }
-            }
-        });
-    </script>
+### Konsep Cerita
+- **Judul / Tema:** ${themeText}
+- **Gaya Visual:** ${visualStyle}
+- **Target Durasi & Adegan:** Sekitar ${duration}, terdiri dari ${scenes} berurutan dengan transisi halus dan alur cerita yang kuat.
+- **Bahasa Teks:** ${lang} (maksimal 1–2 kalimat singkat per adegan agar nyaman dibaca).`;
+
+      if (notes) {
+        promptText += `\n- **Catatan Khusus:** ${notes}`;
+      }
+
+      promptText += `
+
+### Spesifikasi Teknis Format ${pgSelectedRatio} & Siap Rekam Video
+${techBullets.join('\n')}
+
+Pastikan seluruh kode lengkap dari \`<!DOCTYPE html>\` hingga \`</html>\`, rapi, bebas error konsol, dan langsung berjalan mulus saat dibuka di browser.`;
+
+      const outputEl = document.getElementById('prompt-output');
+      outputEl.value = promptText;
+      document.getElementById('prompt-char-count').textContent = `${promptText.length} karakter`;
+    }
+
+    function copyGeneratedPrompt() {
+      const outputEl = document.getElementById('prompt-output');
+      outputEl.select();
+      outputEl.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Prompt berhasil disalin ke clipboard!');
+      } catch (err) {
+        showToast('Gagal menyalin otomatis. Silakan salin manual dari kotak teks.', true);
+      }
+      window.getSelection().removeAllRanges();
+    }
+
+    /* =====================================================================
+       TOAST NOTIFICATION HELPER
+       ===================================================================== */
+    function showToast(message, isError = false) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl text-xs font-semibold shadow-lg border transition-all duration-300 transform translate-y-2 opacity-0 ${
+        isError
+          ? 'bg-rose-600 text-white border-rose-500'
+          : 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
+      }`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    /* =====================================================================
+       BOOT
+       ===================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadDemoStory();
+      updateGeneratedPrompt();
+    });
+  </script>
 </body>
 </html>
